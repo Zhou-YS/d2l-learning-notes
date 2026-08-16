@@ -1,0 +1,31 @@
+本仓库内容采用「知识共享署名-非商业性使用-相同方式共享 4.0 国际许可协议」(CC BY-NC-SA 4.0)发布:
+https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans
+完整法律文本:https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode
+
+即:在使用本仓库内容时,须署名原作者、以非商业目的使用、并以相同协议共享衍生作品。
+
+署名与来源
+----------
+本仓库基于《动手学深度学习》(Dive into Deep Learning)的开源内容修改而成:
+- 原书作者:阿斯顿·张(Aston Zhang)、扎卡里·C. 立顿(Zachary C. Lipton)、
+  亚历山大·J. 斯莫拉(Alexander J. Smola)、李沐(Mu Li)及社区贡献者
+- 原书官网:https://zh.d2l.ai
+- 官方 GitHub:https://github.com/d2l-ai/d2l-zh(代码采用 Apache License 2.0,
+  文字内容采用 CC BY-NC-SA 4.0)
+- 本仓库的修改包括:notebook 中文注释与勘误修正、学习笔记、兼容性补丁等,
+  修改清单见 git 提交历史与 notes/RUN-PROGRESS.md
+
+第三方组件
+----------
+1. d2l PyPI 包(MIT-0 许可,https://pypi.org/project/d2l/):
+   d2l_patch.py 中包含复制自该包并修改的代码片段,继续遵循 MIT-0。
+2. Apache License 2.0 完整文本:https://www.apache.org/licenses/LICENSE-2.0
+3. 数据集:本仓库不分发任何可从官方渠道获取的数据集;唯一随仓库分发的
+   pytorch/data/wikitext-2-v1.zip 为按官方 zip 结构的重建包,原数据集
+   WikiText(Salesforce/Meta)采用 CC BY-SA 许可,此处按相同方式共享并署名。
+   其余数据集由代码在运行时从官方渠道自动下载,版权归各出品方,仅供学习研究。
+
+免责声明
+--------
+本仓库为个人学习记录,按"原样"提供,不作任何明示或默示的保证。仅供学习交流、
+非商业用途;相关内容如涉及权利瑕疵,请联系仓库所有者处理。
