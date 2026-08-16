@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>感受野为什么是 6×6</title>
+<style>
+  :root{
+    --ground:#F5F7FA;
+    --surface:#FFFFFF;
+    --ink:#242E3B;
+    --ink-2:#5D6B7C;
+    --line:#DCE2EA;
+    --line-strong:#B9C3D0;
+    --accent:#2D5FC2;
+    --on-accent:#FFFFFF;
+    --w1:#3E6BD6; --w2:#0E9488; --w3:#C2830A; --w4:#C4524B;
+    --code-bg:#EDF1F7;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --ground:#14181F;
+      --surface:#1B212B;
+      --ink:#E7ECF3;
+      --ink-2:#9AA7B8;
+      --line:#333E4E;
+      --line-strong:#4A5768;
+      --accent:#7CA6F5;
+      --on-accent:#0F131A;
+      --w1:#7CA6F5; --w2:#4AC4B5; --w3:#E5B44C; --w4:#E5837B;
+      --code-bg:#10151C;
+    }
+  }
+  :root[data-theme="dark"]{
+    --ground:#14181F;
+    --surface:#1B212B;
+    --ink:#E7ECF3;
+    --ink-2:#9AA7B8;
+    --line:#333E4E;
+    --line-strong:#4A5768;
+    --accent:#7CA6F5;
+    --on-accent:#0F131A;
+    --w1:#7CA6F5; --w2:#4AC4B5; --w3:#E5B44C; --w4:#E5837B;
+    --code-bg:#10151C;
+  }
+
+  *{box-sizing:border-box}
+  body{
+    margin:0; padding:40px 20px 64px;
+    background:var(--ground); color:var(--ink);
+    font:15px/1.7 "Segoe UI","Microsoft YaHei",-apple-system,"PingFang SC",sans-serif;
+  }
+  .page{max-width:920px;margin:0 auto}
+  svg{font-family:"Segoe UI","Microsoft YaHei",sans-serif;font-variant-numeric:tabular-nums}
+  svg text{user-select:none}
+
+  .eyebrow{color:var(--accent);font-size:12px;letter-spacing:.12em;font-weight:600;margin-bottom:10px}
+  h1{font-size:30px;line-height:1.25;margin:0 0 14px;text-wrap:balance;letter-spacing:.01em}
+  .lede{color:var(--ink-2);font-size:15.5px;max-width:46em;margin:0}
+
+  section{margin-top:58px}
+  h2{font-size:19px;margin:0 0 18px;display:flex;align-items:center;gap:10px}
+  h2::before{content:"";width:9px;height:9px;background:var(--accent);flex:none}
+  h3{font-size:15px;margin:0 0 8px}
+  p{margin:.4em 0 .9em;max-width:46em}
+  .dim{color:var(--ink-2)}
+  .formula{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+  .pipe{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:6px 0 14px}
+  .pipe .stage{border:1px solid var(--line-strong);background:var(--surface);border-radius:8px;
+    padding:6px 12px;font-size:13px}
+  .pipe .stage b{font-weight:600}
+  .pipe .op{border:1px dashed var(--line-strong);border-radius:8px;padding:6px 10px;font-size:12.5px;color:var(--ink-2)}
+  .pipe .arr{color:var(--ink-2)}
+
+  .callout{background:var(--surface);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;
+    padding:12px 18px;margin:14px 0;max-width:46em}
+  .callout b{color:var(--accent)}
+
+  /* ---------- stepper ---------- */
+  .steps-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:10px}
+  .dots{display:flex;gap:8px;margin-left:auto}
+  .dot{width:10px;height:10px;border-radius:50%;border:1.5px solid var(--line-strong);
+    background:transparent;padding:0;cursor:pointer}
+  .dot[aria-current="true"]{background:var(--accent);border-color:var(--accent)}
+  .btn{border:1px solid var(--line-strong);background:var(--surface);color:var(--ink);
+    padding:6px 16px;border-radius:8px;cursor:pointer;font-size:13px;font-family:inherit}
+  .btn:hover{border-color:var(--accent);color:var(--accent)}
+  .btn:focus-visible,.dot:focus-visible,.cellbtn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+  .btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+  .btn.primary:hover{filter:brightness(1.06);color:var(--on-accent)}
+
+  .fig-scroll{overflow-x:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 10px 6px}
+  .fig-scroll svg{display:block;min-width:780px;width:100%;height:auto}
+  figure{margin:0}
+  figcaption{font-size:13px;color:var(--ink-2);padding:10px 8px 8px;max-width:52em}
+
+  .hl{opacity:0;transition:opacity .35s ease}
+  .stepper[data-step="0"] .s0{opacity:1}
+  .stepper[data-step="1"] .s1{opacity:1}
+  .stepper[data-step="2"] .s2{opacity:1}
+  .stepper[data-step="3"] .s3{opacity:1}
+
+  .pane{display:none;border-top:1px solid var(--line);padding-top:14px}
+  .stepper[data-step="0"] .p0{display:block}
+  .stepper[data-step="1"] .p1{display:block}
+  .stepper[data-step="2"] .p2{display:block}
+  .stepper[data-step="3"] .p3{display:block}
+  .pane .rchip{display:inline-block;background:var(--accent);color:var(--on-accent);
+    border-radius:999px;padding:2px 14px;font-size:13px;font-weight:600;margin-bottom:6px}
+
+  .legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12.5px;color:var(--ink-2);padding:0 8px 10px}
+  .legend .sw{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+
+  /* ---------- misc ---------- */
+  .narrow-svg{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 10px 6px;overflow-x:auto}
+  .narrow-svg svg{display:block;min-width:560px;width:100%;height:auto}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+  .card p{font-size:13.5px;margin:.3em 0 .7em}
+  table{border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;width:100%}
+  th,td{border-bottom:1px solid var(--line);padding:5px 10px;text-align:left}
+  th{color:var(--ink-2);font-weight:600}
+  td:last-child,th:last-child{text-align:right}
+
+  pre{background:var(--code-bg);border:1px solid var(--line);border-radius:10px;
+    padding:14px 16px;overflow-x:auto;font-size:13px;line-height:1.65;
+    font-family:"Cascadia Code",Consolas,"SF Mono",monospace;margin:10px 0}
+  pre .c{color:var(--ink-2);font-style:italic}
+  code.inline{background:var(--code-bg);border-radius:5px;padding:1px 6px;font-size:.92em;
+    font-family:"Cascadia Code",Consolas,monospace}
+
+  footer{margin-top:56px;border-top:1px solid var(--line);padding-top:14px;
+    font-size:12.5px;color:var(--ink-2)}
+
+  @media (prefers-reduced-motion: reduce){
+    *{transition:none !important}
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+<header>
+  <div class="eyebrow">D2L · §13.7 SSD · 高和宽减半块 down_sample_blk</div>
+  <h1>感受野为什么是 6×6</h1>
+  <p class="lede">减半块 = Conv 3×3 → Conv 3×3 → MaxPool 2×2(步幅 2)。教材说它的每个输出单元在输入上有 6×6 的感受野。这页把这一个单元的“视野”逐层追出来——看它怎么从 1 长到 2,长到 4,最后恰好是 6。</p>
+</header>
+
+<!-- ============ 设定 ============ -->
+<section>
+  <h2>先约定两件事</h2>
+  <div class="pipe">
+    <span class="stage"><b>输入</b> 10×10</span><span class="arr">→</span>
+    <span class="op">Conv 3×3<br>s=1 · p=1</span><span class="arr">→</span>
+    <span class="stage">10×10</span><span class="arr">→</span>
+    <span class="op">Conv 3×3<br>s=1 · p=1</span><span class="arr">→</span>
+    <span class="stage">10×10</span><span class="arr">→</span>
+    <span class="op">MaxPool 2×2<br>s=2</span><span class="arr">→</span>
+    <span class="stage"><b>块输出</b> 5×5</span>
+  </div>
+  <p><b>感受野</b>问的是:输出里的 <b>1 个</b>单元,是由输入上多大的一片区域算出来的(下面只数边长)。</p>
+  <div class="callout">
+    整页只用一条视觉规律:<b>错位 d 格的两个 k×k 窗,并集边长 = k + d</b>。
+    卷积步幅 1 → 相邻窗错位 1;池化步幅 2 → 相邻窗错开 2。公式版(正向数):
+    <span class="formula">r ← r + (k−1)·j,&nbsp; j ← j·s</span>,j 是“跳距”= 已过各层步幅的累乘。
+  </div>
+</section>
+
+<!-- ============ 步进图解 ============ -->
+<section class="stepper" id="stepper" data-step="0">
+  <h2>逐层回追:看 6×6 长出来</h2>
+
+  <div class="steps-head">
+    <button class="btn" id="prev" type="button">上一步</button>
+    <button class="btn primary" id="next" type="button">下一步</button>
+    <div class="dots" role="tablist" aria-label="图解步骤">
+      <button class="dot" data-n="0" type="button" aria-label="第 0 步:出发点"></button>
+      <button class="dot" data-n="1" type="button" aria-label="第 1 步:穿过池化"></button>
+      <button class="dot" data-n="2" type="button" aria-label="第 2 步:穿过 conv2"></button>
+      <button class="dot" data-n="3" type="button" aria-label="第 3 步:穿过 conv1"></button>
+    </div>
+  </div>
+
+  <div class="fig-scroll">
+  <figure>
+    <svg viewBox="0 0 848 300" role="img" aria-label="四张网格从左到右为块输入、conv1 输出、conv2 输出、块输出;高亮逐步从右向左回追,最终在输入上圈出 6×6 的感受野">
+      <defs>
+        <pattern id="gp" width="16" height="16" patternUnits="userSpaceOnUse">
+          <path d="M16 0H0V16" fill="none" stroke="var(--line)" stroke-width="1"/>
+        </pattern>
+        <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0L10 5L0 10z" fill="var(--ink-2)"/>
+        </marker>
+      </defs>
+
+      <!-- orientation -->
+      <text x="24" y="22" font-size="12" fill="var(--ink-2)">数据流向 →</text>
+      <text x="824" y="22" font-size="12" fill="var(--accent)" text-anchor="end" font-weight="600">← 感受野回追</text>
+
+      <!-- grid captions -->
+      <text x="104" y="44" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="600">块输入</text>
+      <text x="344" y="44" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="600">conv1 输出</text>
+      <text x="584" y="44" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="600">conv2 输出</text>
+      <text x="784" y="44" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="600">块输出</text>
+
+      <!-- ticks: grid A cols/rows -->
+      <g font-size="8.5" fill="var(--ink-2)" text-anchor="middle">
+        <text x="32" y="58">0</text><text x="48" y="58">1</text><text x="64" y="58">2</text><text x="80" y="58">3</text><text x="96" y="58">4</text><text x="112" y="58">5</text><text x="128" y="58">6</text><text x="144" y="58">7</text><text x="160" y="58">8</text><text x="176" y="58">9</text>
+      </g>
+      <g font-size="8.5" fill="var(--ink-2)" text-anchor="end">
+        <text x="18" y="75">0</text><text x="18" y="91">1</text><text x="18" y="107">2</text><text x="18" y="123">3</text><text x="18" y="139">4</text><text x="18" y="155">5</text><text x="18" y="171">6</text><text x="18" y="187">7</text><text x="18" y="203">8</text><text x="18" y="219">9</text>
+      </g>
+      <!-- ticks: grid D cols/rows -->
+      <g font-size="8.5" fill="var(--ink-2)" text-anchor="middle">
+        <text x="752" y="58">0</text><text x="768" y="58">1</text><text x="784" y="58">2</text><text x="800" y="58">3</text><text x="816" y="58">4</text>
+      </g>
+      <g font-size="8.5" fill="var(--ink-2)" text-anchor="end">
+        <text x="736" y="75">0</text><text x="736" y="91">1</text><text x="736" y="107">2</text><text x="736" y="123">3</text><text x="736" y="139">4</text>
+      </g>
+
+      <!-- grids -->
+      <rect x="24"  y="64" width="160" height="160" fill="url(#gp)" stroke="var(--ink-2)" stroke-opacity=".55"/>
+      <rect x="264" y="64" width="160" height="160" fill="url(#gp)" stroke="var(--ink-2)" stroke-opacity=".55"/>
+      <rect x="504" y="64" width="160" height="160" fill="url(#gp)" stroke="var(--ink-2)" stroke-opacity=".55"/>
+      <rect x="744" y="64" width="80"  height="80"  fill="url(#gp)" stroke="var(--ink-2)" stroke-opacity=".55"/>
+
+      <!-- arrows with kernel icons -->
+      <g>
+        <rect x="214" y="112" width="18" height="18" fill="none" stroke="var(--ink-2)"/>
+        <path d="M220 112v18M226 112v18M214 118h18M214 124h18" stroke="var(--ink-2)" stroke-width=".7"/>
+        <text x="223" y="106" font-size="11" fill="var(--ink)" text-anchor="middle">Conv 3×3</text>
+        <line x1="192" y1="150" x2="254" y2="150" stroke="var(--ink-2)" marker-end="url(#ar)"/>
+        <text x="223" y="172" font-size="10.5" fill="var(--ink-2)" text-anchor="middle">s=1 · p=1 · 形状不变</text>
+      </g>
+      <g>
+        <rect x="454" y="112" width="18" height="18" fill="none" stroke="var(--ink-2)"/>
+        <path d="M460 112v18M466 112v18M454 118h18M454 124h18" stroke="var(--ink-2)" stroke-width=".7"/>
+        <text x="463" y="106" font-size="11" fill="var(--ink)" text-anchor="middle">Conv 3×3</text>
+        <line x1="432" y1="150" x2="494" y2="150" stroke="var(--ink-2)" marker-end="url(#ar)"/>
+        <text x="463" y="172" font-size="10.5" fill="var(--ink-2)" text-anchor="middle">s=1 · p=1 · 形状不变</text>
+      </g>
+      <g>
+        <rect x="695" y="115" width="14" height="14" fill="none" stroke="var(--ink-2)"/>
+        <path d="M702 115v14M695 122h14" stroke="var(--ink-2)" stroke-width=".7"/>
+        <text x="702" y="106" font-size="11" fill="var(--ink)" text-anchor="middle">MaxPool 2×2</text>
+        <line x1="672" y1="150" x2="736" y2="150" stroke="var(--ink-2)" marker-end="url(#ar)"/>
+        <text x="702" y="172" font-size="10.5" fill="var(--ink-2)" text-anchor="middle">s=2 · 高宽减半</text>
+      </g>
+
+      <!-- shape labels -->
+      <text x="104" y="246" font-size="11" fill="var(--ink-2)" text-anchor="middle">10×10</text>
+      <text x="344" y="246" font-size="11" fill="var(--ink-2)" text-anchor="middle">10×10</text>
+      <text x="584" y="246" font-size="11" fill="var(--ink-2)" text-anchor="middle">10×10</text>
+      <text x="784" y="246" font-size="11" fill="var(--ink-2)" text-anchor="middle">5×5</text>
+
+      <!-- ===== step 0: selected output unit ===== -->
+      <g class="hl s0">
+        <rect x="760" y="80" width="16" height="16" fill="var(--accent)" fill-opacity=".9"/>
+        <circle cx="768" cy="88" r="2.6" fill="var(--surface)"/>
+        <text x="784" y="266" font-size="11" fill="var(--accent)" text-anchor="middle" font-weight="600">↑ 起点:这个单元</text>
+      </g>
+
+      <!-- ===== step 1: pool window on conv2-out ===== -->
+      <g class="hl s1">
+        <g fill="none" stroke="var(--ink-2)" stroke-dasharray="4 3" stroke-opacity=".5">
+          <rect x="504" y="64" width="32" height="32"/><rect x="536" y="64" width="32" height="32"/><rect x="568" y="64" width="32" height="32"/><rect x="600" y="64" width="32" height="32"/><rect x="632" y="64" width="32" height="32"/>
+          <rect x="504" y="96" width="32" height="32"/><rect x="568" y="96" width="32" height="32"/><rect x="600" y="96" width="32" height="32"/><rect x="632" y="96" width="32" height="32"/>
+          <rect x="504" y="128" width="32" height="32"/><rect x="536" y="128" width="32" height="32"/><rect x="568" y="128" width="32" height="32"/><rect x="600" y="128" width="32" height="32"/><rect x="632" y="128" width="32" height="32"/>
+          <rect x="504" y="160" width="32" height="32"/><rect x="536" y="160" width="32" height="32"/><rect x="568" y="160" width="32" height="32"/><rect x="600" y="160" width="32" height="32"/><rect x="632" y="160" width="32" height="32"/>
+          <rect x="504" y="192" width="32" height="32"/><rect x="536" y="192" width="32" height="32"/><rect x="568" y="192" width="32" height="32"/><rect x="600" y="192" width="32" height="32"/><rect x="632" y="192" width="32" height="32"/>
+        </g>
+        <rect x="536" y="96" width="32" height="32" fill="var(--accent)" fill-opacity=".3" stroke="var(--accent)" stroke-width="2"/>
+        <rect x="556" y="140" width="56" height="19" rx="9.5" fill="var(--accent)"/>
+        <text x="584" y="154" font-size="11.5" fill="var(--on-accent)" text-anchor="middle" font-weight="600">2×2</text>
+        <rect x="760" y="80" width="16" height="16" fill="var(--accent)" fill-opacity=".9"/>
+        <circle cx="768" cy="88" r="2.6" fill="var(--surface)"/>
+      </g>
+
+      <!-- ===== step 2: four 3x3 windows on conv1-out ===== -->
+      <g class="hl s2">
+        <rect x="536" y="96"  width="16" height="16" fill="var(--w1)" fill-opacity=".65"/>
+        <rect x="552" y="96"  width="16" height="16" fill="var(--w2)" fill-opacity=".65"/>
+        <rect x="536" y="112" width="16" height="16" fill="var(--w3)" fill-opacity=".65"/>
+        <rect x="552" y="112" width="16" height="16" fill="var(--w4)" fill-opacity=".65"/>
+        <rect x="760" y="80" width="16" height="16" fill="var(--accent)" fill-opacity=".9"/>
+        <circle cx="768" cy="88" r="2.6" fill="var(--surface)"/>
+
+        <rect x="296" y="96"  width="48" height="48" fill="var(--w1)" fill-opacity=".18" stroke="var(--w1)" stroke-width="1.4"/>
+        <rect x="312" y="96"  width="48" height="48" fill="var(--w2)" fill-opacity=".18" stroke="var(--w2)" stroke-width="1.4"/>
+        <rect x="296" y="112" width="48" height="48" fill="var(--w3)" fill-opacity=".18" stroke="var(--w3)" stroke-width="1.4"/>
+        <rect x="312" y="112" width="48" height="48" fill="var(--w4)" fill-opacity=".18" stroke="var(--w4)" stroke-width="1.4"/>
+        <rect x="296" y="96" width="64" height="64" fill="none" stroke="var(--accent)" stroke-width="3"/>
+        <rect x="296" y="170" width="64" height="19" rx="9.5" fill="var(--accent)"/>
+        <text x="328" y="184" font-size="11.5" fill="var(--on-accent)" text-anchor="middle" font-weight="600">并集 4×4</text>
+      </g>
+
+      <!-- ===== step 3: windows on input ===== -->
+      <g class="hl s3">
+        <rect x="296" y="96" width="64" height="64" fill="var(--ink)" fill-opacity=".07"/>
+        <rect x="296" y="96"  width="16" height="16" fill="var(--w1)" fill-opacity=".75"/>
+        <rect x="344" y="96"  width="16" height="16" fill="var(--w2)" fill-opacity=".75"/>
+        <rect x="296" y="144" width="16" height="16" fill="var(--w3)" fill-opacity=".75"/>
+        <rect x="344" y="144" width="16" height="16" fill="var(--w4)" fill-opacity=".75"/>
+        <rect x="760" y="80" width="16" height="16" fill="var(--accent)" fill-opacity=".9"/>
+        <circle cx="768" cy="88" r="2.6" fill="var(--surface)"/>
+
+        <rect x="56"  y="96"  width="48" height="48" fill="var(--w1)" fill-opacity=".2" stroke="var(--w1)" stroke-width="1.4"/>
+        <rect x="104" y="96"  width="48" height="48" fill="var(--w2)" fill-opacity=".2" stroke="var(--w2)" stroke-width="1.4"/>
+        <rect x="56"  y="144" width="48" height="48" fill="var(--w3)" fill-opacity=".2" stroke="var(--w3)" stroke-width="1.4"/>
+        <rect x="104" y="144" width="48" height="48" fill="var(--w4)" fill-opacity=".2" stroke="var(--w4)" stroke-width="1.4"/>
+        <rect x="56" y="96" width="96" height="96" fill="none" stroke="var(--accent)" stroke-width="3.5"/>
+        <rect x="72" y="204" width="64" height="21" rx="10.5" fill="var(--accent)"/>
+        <text x="104" y="219" font-size="12.5" fill="var(--on-accent)" text-anchor="middle" font-weight="700">6×6</text>
+      </g>
+    </svg>
+    <figcaption>同一组网格,四步回追:选中单元(右下)→ 池化窗 2×2(conv2 输出上)→ 四个错位 1 的 3×3 并成 4×4(conv1 输出上)→ 四个角窗铺满 6×6(输入上)。可用 ←/→ 键翻步。</figcaption>
+    </figure>
+  </div>
+
+  <div class="legend">
+    <span><span class="sw" style="background:var(--w1)"></span>2×2 左上单元的窗</span>
+    <span><span class="sw" style="background:var(--w2)"></span>右上单元的窗</span>
+    <span><span class="sw" style="background:var(--w3)"></span>左下单元的窗</span>
+    <span><span class="sw" style="background:var(--w4)"></span>右下单元的窗</span>
+    <span><span class="sw" style="background:var(--accent)"></span>当前层的并集(= 感受野)</span>
+  </div>
+
+  <div class="pane p0">
+    <span class="rchip">感受野 r = ?</span>
+    <h3>第 0 步 · 出发点:块输出里的 1 个单元</h3>
+    <p>四张网格按数据流向排列:p=1 的两层卷积保持 10×10 不变,池化减半成 5×5。右下网格里的深色小格是我们选中的输出单元(第 1 行第 1 列)。接下来要从它出发,一层层问:你由上一层的哪些格算出来?左侧灰色刻度用来数格子。</p>
+  </div>
+  <div class="pane p1">
+    <span class="rchip">r:1 → 2</span>
+    <h3>第 1 步 · 穿过 MaxPool 2×2(步幅 2)</h3>
+    <p>池化把 conv2 输出划分成互不重叠的 2×2 窗,每个窗产出 1 个数——所以选中的单元恰好对应 conv2 输出上的<b>一片 2×2</b>(实线框)。</p>
+    <p>虚线是其余池化窗:相邻窗<b>错开 2 格</b>。这就是步幅 2 的全部含义——它决定“相邻输出单元的窗错开多远”,<b>不改变单个窗本身是 2×2</b>。增长量 =(核 2 − 1)×当时的跳距 1 = <b>+1</b>。</p>
+  </div>
+  <div class="pane p2">
+    <span class="rchip">r:2 → 4</span>
+    <h3>第 2 步 · 穿过 Conv 3×3(步幅 1)</h3>
+    <p>这片 2×2 里的 4 个单元,每个由一个 3×3 卷积窗算出,相邻窗<b>错位 1 格</b>。四个半透明窗(四种颜色对应 2×2 里的四个单元)叠在一起:重叠区颜色更深,边缘各伸出 1 格。</p>
+    <p>并集 = 3 + (2−1)×1 = <b>4×4</b>。一句话:<b>错位 1 的两个 3×3,并集是 4×4</b>。</p>
+  </div>
+  <div class="pane p3">
+    <span class="rchip">r:4 → 6</span>
+    <h3>第 3 步 · 再穿过 Conv 3×3(步幅 1)</h3>
+    <p>同样的游戏,但这次 4×4 里有 <b>16 个</b>单元。只看四个角(conv1 输出上的四块实心色):它们的 3×3 窗两两<b>错位 3 格</b>,四个 3×3 <b>恰好铺满 6×6</b>;其余 12 个窗全部落在内部,一格也不越界。</p>
+    <p>并集 = 3 + (4−1)×1 = <b>6×6</b>。答案揭晓:感受野就是 6×6,行 2..7、列 2..7。</p>
+  </div>
+</section>
+
+<!-- ============ 正向复核 ============ -->
+<section>
+  <h2>正向复核:一行公式数到底</h2>
+  <div class="narrow-svg">
+  <figure>
+    <svg viewBox="0 0 720 158" role="img" aria-label="正向计数:感受野 1 经过两个 3×3 卷积各加 2 变成 3 和 5,经过 2×2 池化加 1 变成 6;跳距在池化后从 1 变为 2">
+      <g>
+        <line x1="100" y1="80" x2="252" y2="80" stroke="var(--ink-2)" marker-end="url(#ar2)"/>
+        <line x1="300" y1="80" x2="452" y2="80" stroke="var(--ink-2)" marker-end="url(#ar2)"/>
+        <line x1="500" y1="80" x2="622" y2="80" stroke="var(--ink-2)" marker-end="url(#ar2)"/>
+
+        <rect x="110" y="38" width="132" height="24" rx="12" fill="var(--surface)" stroke="var(--line-strong)"/>
+        <text x="176" y="54" font-size="11.5" fill="var(--ink)" text-anchor="middle">+(3−1)×1 = +2</text>
+        <rect x="310" y="38" width="132" height="24" rx="12" fill="var(--surface)" stroke="var(--line-strong)"/>
+        <text x="376" y="54" font-size="11.5" fill="var(--ink)" text-anchor="middle">+(3−1)×1 = +2</text>
+        <rect x="500" y="38" width="132" height="24" rx="12" fill="var(--surface)" stroke="var(--accent)"/>
+        <text x="566" y="54" font-size="11.5" fill="var(--accent)" text-anchor="middle" font-weight="600">+(2−1)×1 = +1</text>
+
+        <circle cx="80" cy="80" r="18" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.5"/>
+        <text x="80" y="86" font-size="15" text-anchor="middle" font-weight="600" fill="var(--ink)">1</text>
+        <circle cx="280" cy="80" r="18" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.5"/>
+        <text x="280" y="86" font-size="15" text-anchor="middle" font-weight="600" fill="var(--ink)">3</text>
+        <circle cx="480" cy="80" r="18" fill="var(--surface)" stroke="var(--line-strong)" stroke-width="1.5"/>
+        <text x="480" y="86" font-size="15" text-anchor="middle" font-weight="600" fill="var(--ink)">5</text>
+        <circle cx="660" cy="80" r="20" fill="var(--accent)"/>
+        <text x="660" y="86" font-size="16" text-anchor="middle" font-weight="700" fill="var(--on-accent)">6</text>
+
+        <text x="80"  y="122" font-size="11" fill="var(--ink-2)" text-anchor="middle">跳距 j = 1</text>
+        <text x="280" y="122" font-size="11" fill="var(--ink-2)" text-anchor="middle">j = 1</text>
+        <text x="480" y="122" font-size="11" fill="var(--ink-2)" text-anchor="middle">j = 1</text>
+        <text x="660" y="122" font-size="11" fill="var(--accent)" text-anchor="middle" font-weight="600">j = 2</text>
+        <text x="660" y="140" font-size="10.5" fill="var(--ink-2)" text-anchor="middle">(留给后面的块用)</text>
+        <text x="30" y="85" font-size="11" fill="var(--ink-2)" text-anchor="middle">输入端</text>
+      </g>
+      <defs>
+        <marker id="ar2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+          <path d="M0 0L10 5L0 10z" fill="var(--ink-2)"/>
+        </marker>
+      </defs>
+    </svg>
+    <figcaption>从输入端往输出端数:r 每过一层加 (核−1)×当时的跳距。池化那步跳距还是 1,所以只加 1;池化之后跳距才变成 2。</figcaption>
+    </figure>
+  </div>
+  <p>教材写法对照:<span class="formula"><b>1×2+(3−1)+(3−1)=6</b></span> —— 这是从输出端往回数:池化窗先占 2,每穿回一层 3×3 卷积再加 2,即 2+2+2。方向相反,数的是同一批格子。</p>
+</section>
+
+<!-- ============ 交互:步幅去哪了 ============ -->
+<section>
+  <h2>步幅到底管什么:挪一挪输出单元</h2>
+  <div class="narrow-svg">
+  <figure>
+    <svg viewBox="0 0 640 250" role="img" aria-label="点击左侧 3×3 输出网格的任意单元,右侧输入网格上对应的 6×6 感受野窗口随之平移,相邻单元的窗口错开 2 格">
+      <defs>
+        <pattern id="gp2" width="16" height="16" patternUnits="userSpaceOnUse">
+          <path d="M16 0H0V16" fill="none" stroke="var(--line)" stroke-width="1"/>
+        </pattern>
+      </defs>
+      <text x="92" y="56" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="600">块输出(点一格)</text>
+      <rect x="56" y="70" width="72" height="72" fill="url(#gp2)" stroke="var(--ink-2)" stroke-opacity=".55"/>
+
+      <text x="380" y="40" font-size="13" fill="var(--ink)" text-anchor="middle" font-weight="600">块输入</text>
+      <rect x="300" y="54" width="160" height="160" fill="url(#gp2)" stroke="var(--ink-2)" stroke-opacity=".55"/>
+
+      <!-- ghost windows: the 9 possible 6x6 windows, offset by 2 -->
+      <g fill="none" stroke="var(--ink-2)" stroke-dasharray="5 4" stroke-opacity=".4">
+        <rect x="300" y="54"  width="96" height="96"/><rect x="332" y="54"  width="96" height="96"/><rect x="364" y="54"  width="96" height="96"/>
+        <rect x="300" y="86"  width="96" height="96"/><rect x="332" y="86"  width="96" height="96"/><rect x="364" y="86"  width="96" height="96"/>
+        <rect x="300" y="118" width="96" height="96"/><rect x="332" y="118" width="96" height="96"/><rect x="364" y="118" width="96" height="96"/>
+      </g>
+      <rect id="win" x="332" y="86" width="96" height="96" fill="var(--accent)" fill-opacity=".14" stroke="var(--accent)" stroke-width="3"/>
+
+      <!-- clickable output cells -->
+      <g id="outcells">
+        <rect class="cellbtn" data-i="0" data-j="0" x="56"  y="70"  width="24" height="24" fill="transparent" tabindex="0" role="button" aria-label="输出单元 0,0"/>
+        <rect class="cellbtn" data-i="0" data-j="1" x="80"  y="70"  width="24" height="24" fill="transparent" tabindex="0" role="button" aria-label="输出单元 0,1"/>
+        <rect class="cellbtn" data-i="0" data-j="2" x="104" y="70"  width="24" height="24" fill="transparent" tabindex="0" role="button" aria-label="输出单元 0,2"/>
+        <rect class="cellbtn" data-i="1" data-j="0" x="56"  y="94"  width="24" height="24" fill="transparent" tabindex="0" role="button" aria-label="输出单元 1,0"/>
+        <rect class="cellbtn" data-i="1" data-j="1" x="80"  y="94"  width="24" height="24" fill="transparent" tabindex="0" role="button" aria-label="输出单元 1,1"/>
+        <rect class="cellbtn" data-i="1" data-j="2" x="104" y="94"  width="24" height="24" fill="transparent" tabindex="0" role="button" aria-label="输出单元 1,2"/>
+        <rect class="cellbtn" data-i="2" data-j="0" x="56"  y="118" width="24" height="24" fill="transparent" tabindex="0" role="button" aria-label="输出单元 2,0"/>
+        <rect class="cellbtn" data-i="2" data-j="1" x="80"  y="118" width="24" height="24" fill="transparent" tabindex="0" role="button" aria-label="输出单元 2,1"/>
+        <rect class="cellbtn" data-i="2" data-j="2" x="104" y="118" width="24" height="24" fill="transparent" tabindex="0" role="button" aria-label="输出单元 2,2"/>
+      </g>
+      <rect id="oc" x="80" y="94" width="24" height="24" fill="var(--accent)" fill-opacity=".85" pointer-events="none"/>
+      <circle cx="92" cy="106" r="3.4" fill="var(--surface)" pointer-events="none"/>
+
+      <text x="500" y="120" font-size="11" fill="var(--ink-2)">虚线 = 9 个单元</text>
+      <text x="500" y="136" font-size="11" fill="var(--ink-2)">各自的 6×6 窗,</text>
+      <text x="500" y="152" font-size="11" fill="var(--ink-2)">彼此错开 2 格</text>
+    </svg>
+    <figcaption>输出单元 <b id="ro-i">1</b>,<b id="ro-j">1</b> → 输入上行 <b id="ro-r">2..7</b>、列 <b id="ro-c">2..7</b> 的 6×6 窗(图按“从第 2i 格画起”的省略口径;严格版是 2i−2..2i+3,p=1 每层左移 1,大小与间距不变)。每个窗口都是 6×6;<b>步幅 2 改变的只是窗口之间的间距</b>。</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ FAQ ============ -->
+<section>
+  <h2>两个容易混的点</h2>
+  <div class="cards">
+    <div class="card">
+      <h3>池化步幅是 2,为什么只加 1?</h3>
+      <p>增长量 =(核−1)×<b>当时的跳距</b>。到池化为止只经过两个步幅 1 的卷积,跳距仍是 1,所以 (2−1)×1 = 1。步幅 2 的作用是把跳距<b>翻倍留给后面</b>——所以减半块越叠,感受野膨胀越快:</p>
+      <table>
+        <tr><th>串联到</th><th>块内变化</th><th>出块跳距</th></tr>
+        <tr><td>块 1</td><td>1→3→5→6</td><td>1→2</td></tr>
+        <tr><td>块 2</td><td>6→10→14→16</td><td>2→4</td></tr>
+        <tr><td>块 3</td><td>16→24→32→36</td><td>4→8</td></tr>
+        <tr><td>块 4</td><td>36→52→68→76</td><td>8→16</td></tr>
+      </table>
+      <p>两块串联是 <b>16</b> 而不是 6+6=12——这就是“步幅管以后”的直接证据。(BN 和 ReLU 是逐元素操作,不改变感受野。)</p>
+    </div>
+    <div class="card">
+      <h3>6×6 是理论值,不是有效值</h3>
+      <p>感受野数的是“<b>能不能影响到</b>”,没说影响多强。窗口中心的像素传导路径多、贡献大;边缘像素的贡献被逐层稀释。有效感受野近似以中心为峰的高斯分布,明显小于 6×6(Luo et al., 2016)。</p>
+      <p>所以 SSD 让深层块配大锚框、浅层块配小锚框,依据的是“<b>越深感受野越大</b>”这个趋势,而不是精确的 6×6 边界。</p>
+    </div>
+  </div>
+</section>
+
+<!-- ============ 验证 ============ -->
+<section>
+  <h2>在 notebook 里验证</h2>
+  <p>把回追交给 autograd:只反传块输出的<b>一个</b>单元,看输入上哪些位置的梯度非零。两处小改动让结果干净——卷积权重全设 1(避免随机权重 + ReLU 把梯度掐死);池化换 AvgPool(MaxPool 反传只回给每个窗口的胜者,梯度图会缺格;核与步幅相同,感受野不变)。</p>
+<pre>import torch, torch.nn as nn
+
+blk = nn.Sequential(
+    nn.Conv2d(1, 1, kernel_size=3, padding=1), nn.ReLU(),
+    nn.Conv2d(1, 1, kernel_size=3, padding=1), nn.ReLU(),
+    nn.AvgPool2d(kernel_size=2, stride=2))  <span class="c"># 用 Avg 而非 Max:让梯度流过窗口里每个格</span>
+
+for m in blk:                             <span class="c"># 权重全设 1,别让随机权重干扰</span>
+    if isinstance(m, nn.Conv2d):
+        nn.init.ones_(m.weight); nn.init.zeros_(m.bias)
+
+x = torch.ones(1, 1, 20, 20, requires_grad=True)
+blk(x)[0, 0, 5, 5].backward()             <span class="c"># 只反传块输出的 (5,5) 这一个单元</span>
+rows, cols = x.grad[0, 0].nonzero(as_tuple=True)
+print(int(rows.min()), int(rows.max()), int(cols.min()), int(cols.max()))
+<span class="c"># 8 13 8 13  →  行、列各跨 8..13,恰好 6×6(实测)</span></pre>
+  <p>实测输出 <code class="inline">8 13 8 13</code>:梯度恰好铺满行、列各 8..13 的 6×6。为什么不是 10..15:p=1 的卷积窗以输出单元为中心(第 r 行 ← 输入第 r−1..r+1 行),每穿一层整体左移 1,严格公式是行 2i−2..2i+3。本页的图按“窗从第 2i 格画起”的省略口径画(整体平移一格,不影响窗的大小,也不影响“相邻窗错开 2”);<b>窗口边长 6 与口径无关</b>。</p>
+</section>
+
+<footer>
+  对应教材:d2l §13.7 单发多框检测(SSD)· 笔记:notes/13-chapter_computer-vision/07-ssd.md ·
+  本页源文件:notes/13-chapter_computer-vision/07-ssd-receptive-field.html
+</footer>
+
+</div>
+
+<script>
+(function(){
+  var st = document.getElementById('stepper');
+  var dots = st.querySelectorAll('.dot');
+  function setStep(n){
+    n = Math.max(0, Math.min(3, n));
+    st.setAttribute('data-step', n);
+    dots.forEach(function(d){ d.setAttribute('aria-current', d.getAttribute('data-n') === String(n)); });
+  }
+  document.getElementById('prev').addEventListener('click', function(){ setStep(cur()-1); });
+  document.getElementById('next').addEventListener('click', function(){ setStep(cur()+1); });
+  dots.forEach(function(d){ d.addEventListener('click', function(){ setStep(+d.getAttribute('data-n')); }); });
+  function cur(){ return +st.getAttribute('data-step'); }
+  document.addEventListener('keydown', function(e){
+    if (e.key === 'ArrowRight') setStep(cur()+1);
+    if (e.key === 'ArrowLeft')  setStep(cur()-1);
+  });
+
+  var win = document.getElementById('win');
+  var oc  = document.getElementById('oc');
+  function pick(i, j){
+    win.setAttribute('x', 300 + 32*j);
+    win.setAttribute('y', 54 + 32*i);
+    oc.setAttribute('x', 56 + 24*j);
+    oc.setAttribute('y', 70 + 24*i);
+    document.getElementById('ro-i').textContent = i;
+    document.getElementById('ro-j').textContent = j;
+    document.getElementById('ro-r').textContent = (2*i) + '..' + (2*i+5);
+    document.getElementById('ro-c').textContent = (2*j) + '..' + (2*j+5);
+  }
+  document.querySelectorAll('.cellbtn').forEach(function(c){
+    function go(){ pick(+c.getAttribute('data-i'), +c.getAttribute('data-j')); }
+    c.addEventListener('click', go);
+    c.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); }
+    });
+  });
+})();
+</script>
+</body>
+</html>
