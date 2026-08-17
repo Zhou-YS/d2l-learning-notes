@@ -108,7 +108,7 @@ Kaggle 要求 id 按**字典序**排(1, 10, 100, 1000, 2, 20, ...),不是数值�
 
 ### 练习 1:用完整数据集 + 大超参(batch=128, epochs=100, lr=0.1, lr_period=50, lr_decay=0.1)能到什么水平?
 
-教材给的这套"完整版超参"逻辑:**大 batch 配大 lr(0.1)**,前 50 epoch 用大学习率快速收敛,**50 epoch 处 lr×0.1 细调**,共 100 epoch。在 50000 张完整 CIFAR-10 上,ResNet-18 + 本节增广大约能到 **valid acc ~0.89-0.93**、Kaggle 公榜 90% 上下(2015 年比赛水平;当年冠军 ~95%)。要进一步提升:
+教材给的这套"完整版超参"逻辑:**大 batch 配大 lr(0.1)**,前 50 epoch 用大学习率快速收敛,**50 epoch 处 lr×0.1 细调**,共 100 epoch。在 50000 张完整 CIFAR-10 上,ResNet-18 + 本节增广大约能到 **valid acc ~0.89-0.93**、Kaggle 公榜 90% 上下(2015 年比赛水平;当年冠军 ~95%)。**实测回填(2026-08-17,见第八节):best valid acc 0.9121**,落在区间正中;另有两个必须先迈过去的工程坑(`l.sum()` 梯度口径、warmup),记录在实测节。要进一步提升:
 
 - **更强增广**:Cutout/Random Erasing、MixUp、CutMix——小图数据集上收益显著;
 - **更强骨干**:ResNet-50/WRN-28-10、或带预训练的 ViT 系;
@@ -123,7 +123,7 @@ Kaggle 要求 id 按**字典序**排(1, 10, 100, 1000, 2, 20, ...),不是数值�
 
 ---
 
-## 八、实测(RTX 4070 Ti SUPER · Win11,2026-08-14)
+## 八、实测(RTX 4070 Ti SUPER · Win11,tiny 2026-08-14 / 全量 2026-08-17)
 
 ### 环境/数据
 
@@ -153,6 +153,28 @@ Kaggle 要求 id 按**字典序**排(1, 10, 100, 1000, 2, 20, ...),不是数值�
 ### 提交文件
 
 `submission.csv` 生成正确:5 行(1,ship / 2,deer / 3,horse / 4,frog / 5,cat),id 按字符串序、label 为类名——格式符合 Kaggle 要求 ✓。
+
+### 完整数据集复跑(练习 1 超参,2026-08-17)
+
+数据:Kaggle 原版 cifar-10.zip 手动下载(brainchip 镜像,29s/170MB)后挪进 `pytorch/data/cifar-10/`,`bsdtar`(Windows 自带 tar.exe,原生读 7z,比 py7zr 快得多)解压 train.7z + test.7z,校验 train=50000 / test=300000 / csv=50001 行全对。reorg 复现教材拆分:train **45000** / valid **5000**(每类 500)/ train_valid 50000 / test 300000。
+
+训练用独立脚本 `13-kaggle-cifar10-full.py`(notebook 的 demo=False 等价版;小时级训练放后台脚本跑,规避 Jupyter 内核被回收的风险),差异仅在工程层:nw=8 + pin_memory + persistent_workers、每 epoch 写 metrics csv 替代 Animator、两阶段各存一份权重。
+
+**两个坑(按踩到的顺序):**
+
+1. **`lr=0.1` 第 1 个 epoch 就炸成 NaN。** 查环境里装的 d2l 源码定案:`train_batch_ch13` 用的是 `l.sum().backward()`——按**批求和**反传,batch=128 时梯度放大 128 倍。练习 1 的 `lr=0.1 / wd=5e-4 / StepLR` 本是教科书级 **mean-loss** 配方,套在 sum 口径上等效 `lr=12.8`,必炸;教材 demo 用 `lr=2e-4` 看着偏小,其实正是在迁就 sum 口径(2e-4×128≈0.026)。修复:脚本内置 `train_batch_mean()` 用 `l.mean().backward()`,让 0.1 回归其本来含义。中间还试过只加 5 epoch 线性预热(0.02→0.1)——不够,epoch 1 平均每样本 CE 仍冲到 1.4e5(sum 口径下预热只是把爆炸放慢)。**教训:换 batch_size 或抄别人超参前,先确认 loss 是 sum 还是 mean 反传——两者差一个 batch 因子。**
+2. 保留 **5 epoch 线性预热**当保险(mean 口径下 0.1 冷启动仍有风险),其余调度照教材:epoch 50 处 ×0.1。
+
+| 指标 | 阶段一(train 45000→valid) | 阶段二(train_valid 50000 重训) |
+|---|---|---|
+| 超参 | batch=128, 100 epoch, lr=0.1(mean+5ep 预热), wd=5e-4, StepLR 50×0.1, SGD+momentum | 同左 |
+| 最终 train loss / acc | 0.046 / 0.985 | 0.056 / 0.981 |
+| **best valid acc** | **0.9121 @ epoch 82** | —(无验证集,设计如此) |
+| 耗时 | 944 s(100 epoch) | 985 s(100 epoch) |
+| 吞吐 | ~5250 ex/s | ~5250 ex/s |
+| 曲线特征 | 高 lr 期 valid 在 73~78% 震荡;epoch 51 降 lr 后跳到 90.1%,再磨到峰值 | 轨迹与阶段一同步复刻 |
+
+预测 + 提交:300000 张 42 秒;`submission_full.csv` 300001 行,id 字典序(1,10,100,…)✓。预测类分布(测试集实际每类 30000):cat 37953 / frog 34838 / deer 32095 偏多,automobile 25891 / truck 25584 偏少——cat-dog-deer 混淆簇的典型形态,与 ~91% 的精度自洽。
 
 ---
 
