@@ -169,3 +169,109 @@ class VOCSegDataset(torch.utils.data.Dataset):
 ## 九、下一步
 
 数据(语义分割的 VOC + 像素对齐裁剪 + 颜色→索引转换)和工具(上采样的转置卷积 §13.10)都齐了。下一节 [§13.11 FCN](./11-fcn.md) 把**预训练 ResNet-18(下采样抽特征)+ 1×1 卷积(变 21 类)+ 转置卷积(上采样回像素)**拼成端到端的语义分割网络,在本节的 VOC 数据上训练 5 epoch,预测测试图每像素类别。
+
+---
+
+## 十、附:VOCdevkit 全量解剖(2026-08-17 实测)
+
+第二节只列了本节用到的三个目录。这里把 `pytorch/data/VOCdevkit`(2.0 GB,VOC2012 官方包原样)整个拆开——**一个数据集同时服务四个任务**,看清"一图多标"的设计。
+
+### 10.1 目录结构与计数
+
+```
+VOCdevkit/VOC2012/
+├── JPEGImages/            17,125 张 jpg ← 全部原图(四个任务共用)
+├── Annotations/           检测标注:每图一个 XML(框+类别+pose 等)
+├── SegmentationClass/      2,913 张 png ← 语义分割标签(逐像素类别)
+├── SegmentationObject/     2,913 张 png ← 实例分割标签(逐像素实例号)
+└── ImageSets/             划分清单(txt,每行一个文件名,无扩展名)
+    ├── Segmentation/  train 1,464 | val 1,449 | trainval 2,913
+    ├── Main/          63 个文件:20 类 × {train,val,trainval} + 总清单
+    ├── Layout/  Action/   人体布局、动作识别的清单(d2l 不用)
+```
+
+关键事实:
+
+- **17,125 张图,只有 2,913 张有分割标注**——逐像素标注一张图要几十分钟,全标成本受不了。这是"分割是监督最重的任务"的物证(见上文第一节的监督密度对比)。
+- **1,464 + 1,449 = 2,913**,train/val 无重叠;**没有带标签的 test**(官方测试标签从不公开,评估需提交官方服务器)。
+- `Main/` 下每行是 `文件名 ±1`,表示该图**含有/不含有**该类——这是**分类**的"多标签"划分方式;**检测**训练时则解析全部 `Annotations/` XML。d2l 检测章节没用 VOC(用合成香蕉 + COCO),这些只是背景知识。
+
+### 10.2 三种标注,同一张图:`2007_000032`
+
+![VOC 三种标注对照](./assets/09-voc-annotation-anatomy.png)
+
+同一张 500×281 的图,三种标注实测:
+
+| 标注 | 内容 | 像素/坐标 |
+|---|---|---|
+| `Annotations/*.xml` | 4 个 object:aeroplane×2 + person×2 | 各带一个 bndbox(图 b 实线=飞机,虚线=人) |
+| `SegmentationClass`(图 c) | 语义掩码 | 值 ∈ {0 背景, 1 aeroplane, 15 person, **255 void**} |
+| `SegmentationObject`(图 d) | 实例掩码 | 值 ∈ {0, 1, 2, 3, 4, 255}——**恰好 4 个实例号,与 XML 的 4 个 object 空间上一一对应**(官方不保证顺序) |
+
+Class vs Object 正是第一节的"语义/实例"之别:Class 里两架飞机同是"1";Object 里是两个连通区域。**d2l 只用 SegmentationClass**。
+
+这张图的像素占比(类别不均衡的活教材):
+
+| 像素值 | 类别 | 占比 |
+|---|---|---|
+| 0 | background | **92.2%** |
+| 1 | aeroplane | 3.4% |
+| 15 | person | 0.6% |
+| 255 | void(不计损失) | 3.8% |
+
+分割任务里背景类往往独大——这是 §13.11 训 FCN 时 loss 被背景主导、小物体边缘学不好的根源。
+
+### 10.3 XML 逐字段解读(`2007_000032.xml`)
+
+```xml
+<annotation>
+  <folder>VOC2012</folder>  <filename>2007_000032.jpg</filename>
+  <source><database>The VOC2007 Database</database>
+          <annotation>PASCAL VOC2007</annotation>
+          <image>flickr</image></source>
+  <size><width>500</width> <height>281</height> <depth>3</depth></size>
+  <segmented>1</segmented>
+  <object>× 4 个,见下表</object>
+</annotation>
+```
+
+| 字段 | 样本值 | 含义 |
+|---|---|---|
+| `source` | flickr | 图从 flickr 抓取(版权属原摄影师,VOC 只获使用权) |
+| `size` | 500×281×3 | 与 jpg 一致;**想批量取尺寸时解析 XML 即可,不必解码整图** |
+| `segmented` | 1 | 该图有分割标注(掩码本身在 SegmentationClass PNG 里,XML 只存开关) |
+| `object/name` | aeroplane / person | 20 类之一 |
+| `object/pose` | Frontal / Left / Rear | 拍摄视角;只对刚性类别有意义,人/车才认真标 |
+| `object/truncated` | 0 | 1 = 物体被**画面边界**截断(探进画面半个车身那种) |
+| `object/difficult` | 0 | 1 = 难例(目标太小/遮挡/模糊);**评估时不计入 mAP**,训练一般仍用 |
+| `object/bndbox` | xmin=104, ymin=78, xmax=375, ymax=183 | **1-based 闭区间像素坐标**(VOC 惯例;COCO 则是浮点 xywh) |
+
+注意 VOC 的"每任务一种格式"贯彻得很彻底:**XML=框,PNG=掩码,txt=清单**,互不越界。
+
+### 10.4 标签 PNG 的编码(P 模式 / 调色板 / 255 void)
+
+标签是 **P 模式(调色板)PNG**:每像素只存 1 字节的类别号,调色板把号码映射成颜色**仅供显示**。实测 `2007_000032.png` 自带调色板:
+
+```
+palette[0]=[0,0,0](背景黑)  [1]=[128,0,0]  [2]=[0,128,0]  [3]=[128,128,0] …
+palette[255]=[224,224,192](void 淡白黄)
+```
+
+这个 0/128 按位交错就是第三节 `VOColormap` 位运算的来源——**调色板是 21 类颜色按比特生成的固定表**,`label2image` 做的就是"类别号→查表→RGB"的反向可视化。
+
+**255 = void(不确定区)**。实测其空间分布:
+
+| 样本 | void 占比 | 落在前景外扩 5px 环带内的比例 |
+|---|---|---|
+| 2007_000032 | 3.8% | 89% |
+| 2007_000039 | 1.6% | 99% |
+
+即 void 是**描在物体轮廓周围约 5px 宽的"别管我"边界带**——物体边缘像素算机翼还是天空,人自己也标不准,VOC 干脆划为 void;`voc_label_indices` 转 one-hot 时丢掉 255,损失函数对它不计账。
+
+### 10.5 图像规格(决定第四节的裁剪代码)
+
+- **最长边 ≤ 500**(实测宽 318~500、高 230~500),尺寸**不统一** → 无法直接拼 batch → 随机裁剪到 320×480;
+- 标签与原图**逐像素同尺寸**(抽 200 张零失配)——这是"图+标签同一 rect 裁剪"能够成立的前提;
+- 全量驻留内存 + Windows → `num_workers=0`(第六节的坑)。
+
+**一句话**:本节 notebook 真正用到的只有 `JPEGImages + SegmentationClass + ImageSets/Segmentation` 三样;`Annotations`(检测)与 `SegmentationObject`(实例分割)是同一数据集服务其他任务的旁证,但"P 模式调色板 + 255 void"这两个设计,正好解释了书里 colormap、`label2image`、丢 255 三段代码的存在理由。
