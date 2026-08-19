@@ -15,7 +15,7 @@
 λf(x)+(1−λ)f(x') ≥ f(λx+(1−λ)x')。
 
 notebook 的判别实验:三张图同时画曲线和弦(端点 −1.5 与 1)——
-- f=0.5x²(抛物线)凸;h=e^{0.5x} 凸(注意:**凸但无最小值点**,x→−∞ 时趋近 0 却取不到);
+- f=0.5x²(抛物线)凸;$h = e^{0.5x}$ 凸(注意:**凸但无最小值点**,x→−∞ 时趋近 0 却取不到);
 - g=cos(πx) 弦穿过曲线 → 非凸。
 
 ## 二、詹森不等式(凸性定义的概率版)
@@ -23,7 +23,7 @@ notebook 的判别实验:三张图同时画曲线和弦(端点 −1.5 与 1)—�
 $$\sum_i \alpha_i f(x_i) \geq f\left(\sum_i \alpha_i x_i\right),\qquad E[f(X)] \geq f(E[X])$$
 
 凸函数的期望 ≥ 期望的凸函数。应用示例(EM/聚类的理论基石):对未观测变量 Y,
-E_{Y~P(Y)}[−log P(X|Y)] ≥ −log P(X)——**用简单表达式给复杂表达式定下界**。变分推断、ELBO 推导全是这一步。
+$E_{Y \sim P(Y)}[-\log P(X \mid Y)] \geq -\log P(X)$——**用简单表达式给复杂表达式定下界**。变分推断、ELBO 推导全是这一步。
 
 ## 三、四个关键性质
 
@@ -34,14 +34,14 @@ E_{Y~P(Y)}[−log P(X|Y)] ≥ −log P(X)——**用简单表达式给复杂表�
 
 ## 四、约束优化三件工具
 
-问题形如:min f(x) s.t. c_i(x) ≤ 0。
+问题形如:$\min f(x)$ s.t. $c_i(x) \leq 0$。
 
 ### 1. 拉格朗日函数(精确)
 $$L(\mathbf{x}, \alpha) = f(\mathbf{x}) + \sum_i \alpha_i c_i(\mathbf{x}),\quad \alpha_i \geq 0$$
-物理直觉:球在盒子里,重力的梯度被墙的推力(约束梯度)抵消;不接触墙的约束 α_i=0。这是一个**鞍点问题**:对 x 最小化、对 α 最大化。L 的鞍点 = 原问题最优解。
+物理直觉:球在盒子里,重力的梯度被墙的推力(约束梯度)抵消;不接触墙的约束 $\alpha_i = 0$。这是一个**鞍点问题**:对 $x$ 最小化、对 $\alpha$ 最大化。$L$ 的鞍点 = 原问题最优解。
 
 ### 2. 惩罚(近似,实践中最常用)
-不加约束,把 α·c(x) 折进目标函数。我们一直在用:**权重衰减 λ/2·|w|² 就是在近似执行 |w|²−r² ≤ 0 的约束**——调 λ 相当于调允许的 w 半径 r。教材观点:实践中**近似惩罚往往比精确满足更可靠**,且非凸问题里精确方法的性质本来就不成立。
+不加约束,把 $\alpha \cdot c(x)$ 折进目标函数。我们一直在用:**权重衰减 $\lambda/2 \cdot \|w\|^2$ 就是在近似执行 $\|w\|^2 - r^2 \leq 0$ 的约束**——调 $\lambda$ 相当于调允许的 $w$ 半径 $r$。教材观点:实践中**近似惩罚往往比精确满足更可靠**,且非凸问题里精确方法的性质本来就不成立。
 
 ### 3. 投影(近似,另一种)
 每步更新后把参数拉回可行集:
@@ -54,7 +54,7 @@ $$\mathrm{Proj}_\mathcal{X}(\mathbf{x}) = \mathrm{argmin}_{\mathbf{x}' \in \math
 (1) 只查边界点充分:若边界上任意两点的连线都在集合内,任一内点 a 与任一点 b 的连线必然先经过边界(沿 b→a 方向延伸交边界于 c)。内点 a 与 c 之间全在集合内(内点的邻域性质+凸组合连续性),而 b 到 c 的段已由边界-边界情形覆盖。对有界闭集(紧集)该论证完备;严格表述需集合是闭的或取闭包。
 (2) 只查顶点充分(针对**多面体/多边形**,即有限个半平面之交):多面体的任何边界点都是顶点的凸组合,顶点对的连线在集合内 ⟹ 由凸集交性质与凸组合的传递性,所有点对的连线都在内。注意此条只对多面体类集合成立,对圆盘这样的光滑边界集合没有顶点可用。
 
-**练习 2(Lp 球的凸性)**:取 x, y 满足 |x|_p, |y|_p ≤ r,λ∈[0,1]。对每个坐标 |λx_i+(1−λ)y_i| ≤ λ|x_i|+(1−λ)|y_i|(三角不等式),于是
+**练习 2(Lp 球的凸性)**:取 x, y 满足 $\|x\|_p, \|y\|_p \leq r$,$\lambda \in [0,1]$。对每个坐标 $|\lambda x_i + (1-\lambda)y_i| \leq \lambda|x_i| + (1-\lambda)|y_i|$(三角不等式),于是
 $$\|\lambda \mathbf{x} + (1-\lambda)\mathbf{y}\|_p = \left(\sum_i |\lambda x_i + (1-\lambda) y_i|^p\right)^{1/p} \leq \left(\sum_i (\lambda|x_i| + (1-\lambda)|y_i|)^p\right)^{1/p} \leq \lambda\|\mathbf{x}\|_p + (1-\lambda)\|\mathbf{y}\|_p \leq r$$
 第二步是范数自身的三角不等式(|·|_p 是范数当且仅当 p≥1,这正是 p≥1 条件的来源;p<1 时单位球内凹、非凸——教材菱形图 p=1 是凸的极端,p=2 圆,p→∞ 方块,全凸)。
 
@@ -62,15 +62,15 @@ $$\|\lambda \mathbf{x} + (1-\lambda)\mathbf{y}\|_p = \left(\sum_i |\lambda x_i +
 - max 凸:h(λx+(1−λ)x') = max(f(·), g(·)) ≤ max(λf(x)+(1−λ)f(x'), λg(x)+(1−λ)g(x')) ≤ λ·max(f(x),g(x)) + (1−λ)·max(f(x'),g(x')) = λh(x)+(1−λ)h(x')。第一个 ≤ 用 f、g 各自的凸性(max 取的两边分别成立),第二个用 max(a+b) ≤ max(a)+max(b) 逐项放大。
 - min 非凸的反例:f(x)=x², g(x)=(x−2)²,min 在 x=1 处出现一个**尖峰**(值为 1>0),而 min(0)=min(2)=0——三个点 (0,0),(1,1),(2,0) 违反凸性(中点函数值高于端点插值)。直觉:min 是"下包络",凸函数的交叠处会戳出尖。
 
-**练习 4(log-sum-exp 凸)**:f(x)=log Σ exp(x_i)。一维截面法:任取 x, y 与 λ,记 a_i=exp(x_i), b_i=exp(y_i)。
+**练习 4(log-sum-exp 凸)**:$f(x) = \log \sum_i \exp(x_i)$。一维截面法:任取 x, y 与 λ,记 $a_i = \exp(x_i)$,$b_i = \exp(y_i)$。
 $$f(\lambda\mathbf{x}+(1-\lambda)\mathbf{y}) = \log\sum_i a_i^{\lambda} b_i^{1-\lambda} \underset{\text{Hölder}}{\leq} \log\left[\left(\sum_i a_i\right)^{\lambda}\left(\sum_i b_i\right)^{1-\lambda}\right] = \lambda f(\mathbf{x}) + (1-\lambda) f(\mathbf{y})$$
-中间一步是 Hölder 不等式(Σ a^λ b^{1−λ} ≤ (Σa)^λ(Σb)^{1−λ})。这就是 Softmax 归一化因子的对数——它凸意味着 cross-entropy 里 log-sum-exp 部分是凸的(对 logits),加上线性的 −y·log_softmax 项后整个损失凸(对线性输出层而言)。
+中间一步是 Hölder 不等式($\sum a^{\lambda} b^{1-\lambda} \leq (\sum a)^{\lambda} (\sum b)^{1-\lambda}$)。这就是 Softmax 归一化因子的对数——它凸意味着 cross-entropy 里 log-sum-exp 部分是凸的(对 logits),加上线性的 −y·log_softmax 项后整个损失凸(对线性输出层而言)。
 
 **练习 5(线性子空间凸)**:x, y 满足 Wx=b, Wy=b ⟹ W(λx+(1−λ)y) = λWx+(1−λ)Wy = b。仿射集(比凸更强的性质:整条直线都在内)。
 
-**练习 6(子空间投影是线性映射)**:b=0 时 X={x|Wx=0} 是 W 的零空间(正交于 W 的行空间)。投影到线性子空间的公式 Proj(x) = Mx,其中 M = I − Wᵀ(WWᵀ)^{-1}W(W 行满秩时)。验证:①Mx ∈ X——W(Mx) = Wx − WWᵀ(WWᵀ)^{-1}Wx = 0;②x−Mx = Wᵀ(WWᵀ)^{-1}Wx 落在行空间,与零空间正交,故 Mx 是 X 中离 x 最近的点(正交分解唯一性)。
+**练习 6(子空间投影是线性映射)**:b=0 时 X={x|Wx=0} 是 W 的零空间(正交于 W 的行空间)。投影到线性子空间的公式 $\mathrm{Proj}(x) = Mx$,其中 $M = I - W^{\top}(W W^{\top})^{-1} W$($W$ 行满秩时)。验证:①$Mx \in X$——$W(Mx) = Wx - W W^{\top}(W W^{\top})^{-1} Wx = 0$;②$x - Mx = W^{\top}(W W^{\top})^{-1} Wx$ 落在行空间,与零空间正交,故 $Mx$ 是 X 中离 x 最近的点(正交分解唯一性)。
 
-**练习 7(带精确余项的泰勒展开)**:f(x+ε) − f(x) − εf'(x) = ∫_0^ε (ε−t) f''(x+t) dt(对 f' 的积分余项做分部积分/直接用积分中值定理)。f'' 连续时,由积分中值定理存在 ξ∈[0,ε] 使 ∫_0^ε (ε−t)f''(x+t)dt = f''(x+ξ)·∫_0^ε(ε−t)dt = (ε²/2)f''(x+ξ)。这就是凸性证明中有限差分 f(x+ε)+f(x−ε)−2f(x) ≈ ε²f'' 的严格版本。
+**练习 7(带精确余项的泰勒展开)**:$f(x+\epsilon) - f(x) - \epsilon f'(x) = \int_0^{\epsilon} (\epsilon - t)\, f''(x+t)\, dt$(对 f' 的积分余项做分部积分/直接用积分中值定理)。f'' 连续时,由积分中值定理存在 $\xi \in [0, \epsilon]$ 使 $\int_0^{\epsilon} (\epsilon-t) f''(x+t)\,dt = f''(x+\xi) \cdot \int_0^{\epsilon} (\epsilon-t)\,dt = (\epsilon^2/2) f''(x+\xi)$。这就是凸性证明中有限差分 $f(x+\epsilon)+f(x-\epsilon)-2f(x) \approx \epsilon^2 f''$ 的严格版本。
 
 **练习 8(投影非扩张性)**:Proj 到闭凸集 X 是 1-Lipschitz 的。记 p=Proj(x), q=Proj(y)。投影的第一变分性质:⟨x−p, z−p⟩ ≤ 0 对所有 z∈X(投影点处,来向向量与集合方向成钝角)。取 z=q 和 z=p 分别得:
 ⟨x−p, q−p⟩ ≤ 0 与 ⟨y−q, p−q⟩ ≤ 0。两式相加:⟨x−y−(p−q), p−q⟩ ≥ 0,即 ‖p−q‖² ≤ ⟨x−y, p−q⟩ ≤ ‖x−y‖·‖p−q‖,两边除以 ‖p−q‖ 得 ‖p−q‖ ≤ ‖x−y‖。∎(梯度裁剪正是该非扩张映射的特例:它只会缩短差异、不会放大扰动。)

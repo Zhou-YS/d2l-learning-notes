@@ -1,15 +1,15 @@
 # RMSProp:`08-rmsprop.ipynb`
 
 > 对应 notebook:`pytorch/11-chapter_optimization/08-rmsprop.ipynb`
-> 对 AdaGrad 的最小修复:累积和 s ← s + g² 换成泄漏平均 s ← γs + (1−γ)g²。一行改动解掉"步长无限衰减"的死穴——历史被遗忘,进入新区域(梯度变小)后分母自动回落,步长恢复。深度学习优化器从此走出凸问题的 O(t^{−1/2}) 衰减教条。
+> 对 AdaGrad 的最小修复:累积和 s ← s + g² 换成泄漏平均 s ← γs + (1−γ)g²。一行改动解掉"步长无限衰减"的死穴——历史被遗忘,进入新区域(梯度变小)后分母自动回落,步长恢复。深度学习优化器从此走出凸问题的 $O(t^{-1/2})$ 衰减教条。
 
 ---
 
 ## 一、从 AdaGrad 到 RMSProp:一行之差
 
-AdaGrad 的问题:s_t = Σg² 无界增长,步长 η/√s 按时间衰减且**不可逆**。两种修法:
+AdaGrad 的问题:$s_t = \sum g^2$ 无界增长,步长 $\eta/\sqrt{s}$ 按时间衰减且**不可逆**。两种修法:
 - s/t(累积均值):还是记得全部历史,极限行为来得太慢;
-- **泄漏平均**(教材选择):s ← γs + (1−γ)g²,权重 (1−γ)γ^τ 归一化(Σ=1),**半衰期 ~1/(1−γ) 步**——只记最近。
+- **泄漏平均**(教材选择):$s \leftarrow \gamma s + (1-\gamma)g^2$,权重 $(1-\gamma)\gamma^{\tau}$ 归一化(和为 1),**半衰期 ~1/(1−γ) 步**——只记最近。
 
 $$\mathbf{s}_t = (1-\gamma)(\mathbf{g}_t^2 + \gamma\mathbf{g}_{t-1}^2 + \gamma^2\mathbf{g}_{t-2}^2 + \cdots), \qquad \mathbf{x}_t \leftarrow \mathbf{x}_{t-1} - \frac{\eta}{\sqrt{\mathbf{s}_t + \epsilon}}\mathbf{g}_t$$
 

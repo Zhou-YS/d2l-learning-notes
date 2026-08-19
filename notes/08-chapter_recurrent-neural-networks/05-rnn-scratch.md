@@ -22,7 +22,7 @@
 |---|---|---|
 | get\_params | (vocab\_size, num\_hiddens, device) → 5 张量列表 | W\_xh(N,h)/W\_hh(h,h)/b\_h/W\_hq(h,N)/b\_q;randn×0.01 |
 | init\_rnn\_state | (batch\_size, num\_hiddens, device) → (H,) | 全 0,**元组包装**兼容 LSTM 多状态 |
-| rnn | (inputs, state, params) → ((T\*n, N), (H,)) | H=tanh(X W\_xh + H W\_hh + b\_h) 逐时间步;输出沿 dim0 拼 |
+| rnn | (inputs, state, params) → ((T\*n, N), (H,)) | $\mathbf{H}=\tanh(\mathbf{X} \mathbf{W}_{xh} + \mathbf{H} \mathbf{W}_{hh} + \mathbf{b}_h)$ 逐时间步;输出沿 dim0 拼 |
 | RNNModelScratch | 包装类,非 nn.Module | \_\_call\_\_ 里做独热+float32 转换 |
 | predict\_ch8 | (prefix, num\_preds, net, vocab, device) → str | 预热期只更新 state;之后 argmax 自回归 |
 

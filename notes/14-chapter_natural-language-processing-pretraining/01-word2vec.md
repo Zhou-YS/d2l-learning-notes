@@ -19,15 +19,15 @@
 
 每个词两个 d 维向量:**v_i(作中心词)+ u_i(作上下文词)**。条件概率用点积+softmax:
 
-P(w_o|w_c) = exp(u_o·v_c) / Σ_{i∈V} exp(u_i·v_c)
+$$P(w_o \mid w_c) = \frac{\exp(u_o \cdot v_c)}{\sum_{i \in V} \exp(u_i \cdot v_c)}$$
 
 为什么两套?同一个词出现在两种角色里(loves 作中心/作上下文),对称性没必要强加。**训练完用中心词向量 v 作词表示**(实践惯例)。
 
 ### 损失与梯度
 
-负对数似然:-Σ_t Σ_{-m≤j≤m,j≠0} log P(w^(t+j)|w^(t))。教材手推的梯度(本机 autograd 对拍验证,误差 2.4e-07):
+负对数似然:$-\sum_t \sum_{-m \leq j \leq m,\, j \neq 0} \log P(w^{(t+j)} \mid w^{(t)})$。教材手推的梯度(本机 autograd 对拍验证,误差 2.4e-07):
 
-**∂log P(w_o|w_c)/∂v_c = u_o − Σ_j P(w_j|w_c)·u_j**
+$$\frac{\partial \log P(w_o \mid w_c)}{\partial v_c} = u_o - \sum_j P(w_j \mid w_c) \cdot u_j$$
 
 读法:**"真实上下文向量 − 期望上下文向量"**——梯度下降把 v_c 拉向真实出现过的 u_o,推离全词表的加权平均。这与 softmax 回归的梯度形式完全同构(第 3 章),word2vec 本质 = 以查表为"网络"、以共现为标签的分类器。
 
@@ -37,7 +37,7 @@ P(w_o|w_c) = exp(u_o·v_c) / Σ_{i∈V} exp(u_i·v_c)
 
 ## 三、连续词袋(CBOW)
 
-方向反过来:**上下文词预测中心词** P(loves | the,man,his,son)。多上下文词的处理:向量**平均** v̄_o = (v_{o1}+...+v_{o2m})/(2m),再与中心词向量 u_c 点积+softmax——"词袋"名字的来源(平均 = 丢掉顺序)。梯度形式与跳元同构(教材式 eq_cbow-gradient,多一个 1/(2m) 因子),实践惯例**用上下文向量 v 作词表示**(与跳元相反)。
+方向反过来:**上下文词预测中心词** P(loves | the,man,his,son)。多上下文词的处理:向量**平均** $\bar{v}_o = (v_{o_1} + \cdots + v_{o_{2m}})/(2m)$,再与中心词向量 $u_c$ 点积+softmax——"词袋"名字的来源(平均 = 丢掉顺序)。梯度形式与跳元同构(教材式 eq_cbow-gradient,多一个 1/(2m) 因子),实践惯例**用上下文向量 v 作词表示**(与跳元相反)。
 
 | | 跳元 | CBOW |
 |---|---|---|
