@@ -9,7 +9,7 @@
 
 $$f(\mathbf{q}, (\mathbf{k}_1, \mathbf{v}_1), \ldots, (\mathbf{k}_m, \mathbf{v}_m)) = \sum_{i=1}^m \alpha(\mathbf{q}, \mathbf{k}_i)\, \mathbf{v}_i,\qquad \alpha(\mathbf{q}, \mathbf{k}_i) = \mathrm{softmax}\big(a(\mathbf{q}, \mathbf{k}_i)\big)$$
 
-- q ∈ R^q,k_i ∈ R^k,v_i ∈ R^v——**q/k/v 三种维度本来就可以互不相同**;
+- $\mathbf{q} \in \mathbb{R}^q$,$\mathbf{k}_i \in \mathbb{R}^k$,$\mathbf{v}_i \in \mathbb{R}^v$——**q/k/v 三种维度本来就可以互不相同**;
 - §10.2 的高斯核对应 a(x, x_i) = −(x−x_i)²/2(标量特例);
 - 注意力的全部自由度就在评分函数 a 上;后面 Bahdanau 用加性、Transformer 用缩放点积。
 

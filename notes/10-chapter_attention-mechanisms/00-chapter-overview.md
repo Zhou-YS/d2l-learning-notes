@@ -11,8 +11,8 @@
 
 ## 二、学习目标(4 条)
 
-1. **写出注意力汇聚的一般式**:f(x) = Σ α(x, x_i) y_i,理解"查询-键-值"术语从哪来(数据库类比);
-2. **掌握两种评分函数**:加性(Bahdanau,MLP 拼接)与缩放点积(q·k/√d,Transformer 的选择),知道 masked softmax 如何处理变长;
+1. **写出注意力汇聚的一般式**:$f(x) = \sum_i \alpha(x, x_i)\, y_i$,理解"查询-键-值"术语从哪来(数据库类比);
+2. **掌握两种评分函数**:加性(Bahdanau,MLP 拼接)与缩放点积($\mathbf{q}^\top\mathbf{k}/\sqrt{d}$,Transformer 的选择),知道 masked softmax 如何处理变长;
 3. **说清 Bahdanau 如何拆定长瓶颈**:解码每步对编码器全量隐状态做注意力聚合,上下文从"一个向量"变"每步一个";
 4. **理解 Transformer 的全部部件如何拼装**:自注意力(无递归、平行、O(1) 路径)+ 位置编码(补顺序信息)+ 多头(多视角)+ AddNorm(残差稳训练)+ FFN(逐位置非线性)。能对照 §10.7 代码说出每个张量形状。
 
@@ -34,4 +34,5 @@
 
 - 评分函数的形状跟踪是本章最容易糊的地方:记住 **q (n,q)、k (m,k)、v (m,v),注意力输出 (n,v)**,加性版还要跟踪 hidden 维;
 - Transformer 代码量大(§10.7 最长的一节),按"方块图逐个填"的顺序读:Embedding+PE → 多头+AddNorm → FFN+AddNorm → EncoderBlock ×n → DecoderBlock ×n → 训练;
+- 学中若被代码细节淹没(尤其 §10.5"头折进 batch"),先读[《主线串讲:从 seq2seq 到多头注意力》](./主线串讲-seq2seq到多头注意力.md)——只讲机制演化,刻意略去实现;
 - 本章实测重点是 Bahdanau vs 无注意力 seq2seq 的 BLEU 对比,以及 Transformer 的训练速度(全并行 vs RNN 逐步)。
