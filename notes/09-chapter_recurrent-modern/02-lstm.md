@@ -9,16 +9,16 @@
 
 vanilla RNN / GRU 只有一条状态线 H。LSTM 有两条:
 
-- **细胞状态 C**(长期记忆):只做加法更新 `C_t = F⊙C_{t-1} + I⊙C~_t`,从不直接进输出层——梯度沿它回传是纯加法,这就是长程通道;
-- **隐状态 H**(工作记忆):`H_t = O⊙tanh(C_t)`,是 C 经输出门"读出"的视图,输出层和下一时刻的门的计算都用 H。
+- **细胞状态 C**(长期记忆):只做加法更新 $\mathbf{C}_t = \mathbf{F}_t \odot \mathbf{C}_{t-1} + \mathbf{I}_t \odot \tilde{\mathbf{C}}_t$,从不直接进输出层——梯度沿它回传是纯加法,这就是长程通道;
+- **隐状态 H**(工作记忆):$\mathbf{H}_t = \mathbf{O}_t \odot \tanh(\mathbf{C}_t)$,是 C 经输出门"读出"的视图,输出层和下一时刻的门的计算都用 H。
 
 **分工口诀:C 负责"记多久"(加法通道),H 负责"此刻说什么"(门控读出)。**
 
 ## 二、五步递推(LSTM 的全部数学)
 
-每个时间步(X_t ∈ (n,d),旧状态 (H_{t-1}, C_{t-1}),H、C 均 (n,h)):
+每个时间步($\mathbf{X}_t$ ∈ (n,d),旧状态 ($\mathbf{H}_{t-1}$, $\mathbf{C}_{t-1}$),H、C 均 (n,h)):
 
-**① 三道门**(sigmoid,全部以 [X_t, H_{t-1}] 拼接为输入):
+**① 三道门**(sigmoid,全部以 $[\mathbf{X}_t, \mathbf{H}_{t-1}]$ 拼接为输入):
 
 $$\mathbf{I}_t = \sigma(\mathbf{X}_t \mathbf{W}_{xi} + \mathbf{H}_{t-1} \mathbf{W}_{hi} + \mathbf{b}_i) \qquad \mathbf{F}_t = \sigma(\mathbf{X}_t \mathbf{W}_{xf} + \mathbf{H}_{t-1} \mathbf{W}_{hf} + \mathbf{b}_f) \qquad \mathbf{O}_t = \sigma(\mathbf{X}_t \mathbf{W}_{xo} + \mathbf{H}_{t-1} \mathbf{W}_{ho} + \mathbf{b}_o)$$
 
@@ -46,13 +46,13 @@ $$\mathbf{H}_t = \mathbf{O}_t \odot \tanh(\mathbf{C}_t)$$
 |---|---|---|
 | 门数 | 2(重置 R、更新 Z) | 3(输入 I、遗忘 F、输出 O) |
 | 状态 | 单条 H | 两条 (H, C) |
-| "更新"公式 | H = Z⊙H_old + (1-Z)⊙H~ | C = F⊙C_old + I⊙C~(系数**独立**,更灵活) |
-| 读出 | H 直接就是状态 | H = O⊙tanh(C)(多一道门控) |
+| "更新"公式 | $\mathbf{H} = \mathbf{Z} \odot \mathbf{H}_{old} + (1-\mathbf{Z}) \odot \tilde{\mathbf{H}}$ | $\mathbf{C} = \mathbf{F} \odot \mathbf{C}_{old} + \mathbf{I} \odot \tilde{\mathbf{C}}$(系数**独立**,更灵活) |
+| 读出 | H 直接就是状态 | $\mathbf{H} = \mathbf{O} \odot \tanh(\mathbf{C})$(多一道门控) |
 | 参数组数(不含输出层) | 9 | 12 |
 | 推出时间 | 2014 | 1997(门控开创者) |
 
 - GRU 的更新门 Z 一箭双雕:Z 既是保留率又是 (1-Z) 写入率;LSTM 的 F 和 I 解耦,理论上表达力更强、参数也更多;
-- 两者的长程梯度都靠**加法 + 门控乘子**结构(∂C_t/∂C_{t-1} 主项 = F_t,对应 GRU 的 Z_t)。
+- 两者的长程梯度都靠**加法 + 门控乘子**结构($\partial \mathbf{C}_t/\partial \mathbf{C}_{t-1}$ 主项 = $\mathbf{F}_t$,对应 GRU 的 $\mathbf{Z}_t$)。
 
 ## 四、代码结构(骨架仍是 §8.5 那套)
 

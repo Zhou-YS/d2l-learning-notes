@@ -1,7 +1,7 @@
 # RMSProp:`08-rmsprop.ipynb`
 
 > 对应 notebook:`pytorch/11-chapter_optimization/08-rmsprop.ipynb`
-> 对 AdaGrad 的最小修复:累积和 s ← s + g² 换成泄漏平均 s ← γs + (1−γ)g²。一行改动解掉"步长无限衰减"的死穴——历史被遗忘,进入新区域(梯度变小)后分母自动回落,步长恢复。深度学习优化器从此走出凸问题的 $O(t^{-1/2})$ 衰减教条。
+> 对 AdaGrad 的最小修复:累积和 $s \leftarrow s + g^2$ 换成泄漏平均 $s \leftarrow \gamma s + (1-\gamma)g^2$。一行改动解掉"步长无限衰减"的死穴——历史被遗忘,进入新区域(梯度变小)后分母自动回落,步长恢复。深度学习优化器从此走出凸问题的 $O(t^{-1/2})$ 衰减教条。
 
 ---
 

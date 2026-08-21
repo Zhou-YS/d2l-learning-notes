@@ -15,7 +15,7 @@
 |---|---|---|---|
 | 注意 Attend | 互相软对齐:beta_i=前提 i 对齐到的假设表示,alpha 反向 | e_ij = f(a_i)·f(b_j) | `Attend`:MLP f + 两次 bmm+softmax |
 | 比较 Compare | 每个词元 vs 自己对齐到的对方表示,拼接过 MLP g | v_A,i = g([a_i, beta_i]) | `Compare`:concat + MLP g |
-| 聚合 Aggregate | 两组比较向量各自**求和池化**,拼接过 MLP h 出三分类 | y = h([Σv_A, Σv_B]) | `Aggregate`:sum + MLP h + Linear |
+| 聚合 Aggregate | 两组比较向量各自**求和池化**,拼接过 MLP h 出三分类 | $\mathbf{y} = h([\sum \mathbf{v}_A,\ \sum \mathbf{v}_B])$ | `Aggregate`:sum + MLP h + Linear |
 
 **分解(decomposable)的含义**:e_ij = f(a_i)^T f(b_j) 里 f 分别作用于单个词元,而不是把 (a_i, b_j) 拼起来过网络。于是 f 只需算 m+n 次(各词元一次),m×n 个打分由一次批乘 bmm 免费得到——复杂度从 O(mn) 次前向降到 **O(m+n) + O(mn) 乘法**。这是"把交互推迟到内积层"的典型技巧,后面 Transformer 的缩放点积注意力是同一哲学的完全体。
 

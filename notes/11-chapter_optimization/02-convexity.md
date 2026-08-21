@@ -72,8 +72,8 @@ $$f(\lambda\mathbf{x}+(1-\lambda)\mathbf{y}) = \log\sum_i a_i^{\lambda} b_i^{1-\
 
 **练习 7(带精确余项的泰勒展开)**:$f(x+\epsilon) - f(x) - \epsilon f'(x) = \int_0^{\epsilon} (\epsilon - t)\, f''(x+t)\, dt$(对 f' 的积分余项做分部积分/直接用积分中值定理)。f'' 连续时,由积分中值定理存在 $\xi \in [0, \epsilon]$ 使 $\int_0^{\epsilon} (\epsilon-t) f''(x+t)\,dt = f''(x+\xi) \cdot \int_0^{\epsilon} (\epsilon-t)\,dt = (\epsilon^2/2) f''(x+\xi)$。这就是凸性证明中有限差分 $f(x+\epsilon)+f(x-\epsilon)-2f(x) \approx \epsilon^2 f''$ 的严格版本。
 
-**练习 8(投影非扩张性)**:Proj 到闭凸集 X 是 1-Lipschitz 的。记 p=Proj(x), q=Proj(y)。投影的第一变分性质:⟨x−p, z−p⟩ ≤ 0 对所有 z∈X(投影点处,来向向量与集合方向成钝角)。取 z=q 和 z=p 分别得:
-⟨x−p, q−p⟩ ≤ 0 与 ⟨y−q, p−q⟩ ≤ 0。两式相加:⟨x−y−(p−q), p−q⟩ ≥ 0,即 ‖p−q‖² ≤ ⟨x−y, p−q⟩ ≤ ‖x−y‖·‖p−q‖,两边除以 ‖p−q‖ 得 ‖p−q‖ ≤ ‖x−y‖。∎(梯度裁剪正是该非扩张映射的特例:它只会缩短差异、不会放大扰动。)
+**练习 8(投影非扩张性)**:Proj 到闭凸集 X 是 1-Lipschitz 的。记 p=Proj(x), q=Proj(y)。投影的第一变分性质:$\langle x-p,\ z-p\rangle \le 0$ 对所有 $z \in X$(投影点处,来向向量与集合方向成钝角)。取 z=q 和 z=p 分别得:
+$\langle x-p,\ q-p\rangle \le 0$ 与 $\langle y-q,\ p-q\rangle \le 0$。两式相加:$\langle x-y-(p-q),\ p-q\rangle \ge 0$,即 $\|p-q\|^2 \le \langle x-y,\ p-q\rangle \le \|x-y\| \cdot \|p-q\|$,两边除以 $\|p-q\|$ 得 $\|p-q\| \le \|x-y\|$。∎(梯度裁剪正是该非扩张映射的特例:它只会缩短差异、不会放大扰动。)
 
 ## 六、承上启下
 

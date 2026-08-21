@@ -95,7 +95,7 @@ $$P(x_j \mid x_{-j}) \propto \sum_{h_j} \pi_j(h_j) \, P(x_j \mid h_j) \, \rho_j(
 
 $$\overrightarrow{\mathbf{H}}_t = \phi(\mathbf{X}_t \mathbf{W}_{xh}^{(f)} + \overrightarrow{\mathbf{H}}_{t-1} \mathbf{W}_{hh}^{(f)} + \mathbf{b}_h^{(f)}) \qquad \overleftarrow{\mathbf{H}}_t = \phi(\mathbf{X}_t \mathbf{W}_{xh}^{(b)} + \overleftarrow{\mathbf{H}}_{t+1} \mathbf{W}_{hh}^{(b)} + \mathbf{b}_h^{(b)})$$
 
-(反向状态的"上一刻"是 t+1。)输出层接**拼接** [前向; 反向] ∈ (n, 2h):O_t = H_t W_hq + b_q,W_hq ∈ (2h, q)。两个方向可以有不同的 h。
+(反向状态的"上一刻"是 t+1。)输出层接**拼接** [前向; 反向] ∈ (n, 2h):$\mathbf{O}_t = \mathbf{H}_t \mathbf{W}_{hq} + \mathbf{b}_q$,$\mathbf{W}_{hq}$ ∈ (2h, q)。两个方向可以有不同的 h。
 
 ## 四、代价与适用边界(本节最重要的工程结论)
 
@@ -125,11 +125,11 @@ $$\overrightarrow{\mathbf{H}}_t = \phi(\mathbf{X}_t \mathbf{W}_{xh}^{(f)} + \ove
 
 ## 七、练习题答案
 
-**练习 1(两方向不同 h)**:H_t = [H_f; H_b] 形状 (n, h_f + h_b);输出层 W_hq ∈ (h_f+h_b, q)。框架不直接支持(bidirectional 强制等宽),要手动搭两条方向相反的 RNN 再 cat。
+**练习 1(两方向不同 h)**:$\mathbf{H}_t = [\mathbf{H}_f;\, \mathbf{H}_b]$ 形状 (n, h_f + h_b);输出层 $\mathbf{W}_{hq}$ ∈ (h_f+h_b, q)。框架不直接支持(bidirectional 强制等宽),要手动搭两条方向相反的 RNN 再 cat。
 
 **练习 2(多层双向)**:第 l 层输出 (n, T, 2h_l) 整体作为第 l+1 层的输入,直到最顶层接输出层。从零实现需逐层维护前向/反向两套状态;高级 API 即 nn.LSTM(..., num_layers=L, bidirectional=True),一行。
 
-**练习 3(一词多义,bank)**:需要"整句上下文 + 目标词位置 → 该词的上下文相关向量"。合适架构正是**双向 RNN/LSTM 编码器**:把句子双向编码后,取目标词位置的隐状态 [H_f(t); H_b(t)] 作为表示——前向状态编码"bank 之前发生了什么"(to deposit/to sit 的线索在其后,由反向状态捕捉)。这正是 ELMo(双向 LSTM 语言模型拼接)的做法;更强的现代做法是 BERT 的双向 Transformer(§14.8-9 的思想基础)。
+**练习 3(一词多义,bank)**:需要"整句上下文 + 目标词位置 → 该词的上下文相关向量"。合适架构正是**双向 RNN/LSTM 编码器**:把句子双向编码后,取目标词位置的隐状态 $[\mathbf{H}_f(t);\, \mathbf{H}_b(t)]$ 作为表示——前向状态编码"bank 之前发生了什么"(to deposit/to sit 的线索在其后,由反向状态捕捉)。这正是 ELMo(双向 LSTM 语言模型拼接)的做法;更强的现代做法是 BERT 的双向 Transformer(§14.8-9 的思想基础)。
 
 ## 八、实测(2026-08-15,RTX 4070 Ti SUPER)
 

@@ -15,7 +15,7 @@ Y (n,10) 法文索引 ──► [<bos>; Y[:, :-1]] ──► Seq2SeqDecoder ─�
                               MaskedSoftmaxCELoss(Y_hat, Y, Y_valid_len)
 ```
 
-编码器把整句压进 `state[-1]`(上下文变量 c);解码器**每个时间步**都把 c 与词嵌入拼接喂入 GRU(Cho et al. 设计:S_t' = g(y_t'-1, c, s_t'-1))。
+编码器把整句压进 `state[-1]`(上下文变量 c);解码器**每个时间步**都把 c 与词嵌入拼接喂入 GRU(Cho et al. 设计:$S_{t'} = g(y_{t'-1}, c, s_{t'-1})$)。
 
 ## 二、编码器 Seq2SeqEncoder
 
